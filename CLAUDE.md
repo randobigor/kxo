@@ -1,127 +1,147 @@
-# KXO — Комната хранения оружия (Monorepo)
+# KXO — Комната хранения оружия (монорепо)
 
-Internal web system for weapon storage accounting and issuance at the 762 shooting club. Desktop-only employee dashboard.
+Внутренняя веб-система для учёта и выдачи оружия в стрелковом клубе «762». Десктопный ЛК сотрудника КХО.
 
-## Monorepo Structure
+## Структура монорепо
 
 ```
 kxo/
-├── frontend/    # React 19 + TypeScript 6 SPA (Vite)
-└── backend/     # Spring Boot 4 + Java 17 REST API
+├── frontend/    # React 19 + TypeScript 6 (Vite, SPA)
+└── backend/     # Spring Boot 4 + Java 17 (REST API)
 ```
 
-Each subproject is self-contained with its own `package.json` / `pom.xml` and its own `CLAUDE.md`. Read the subproject CLAUDE.md before working in that subproject.
+Каждый подпроект самодостаточен — у него свой `package.json` / `pom.xml` и свой `CLAUDE.md`. Перед работой в подпроекте **читай его `CLAUDE.md`**.
 
-## What the System Does
+## Что делает система
 
-KXO = "Комната хранения оружия" (Weapon storage room). Staff-facing dashboard for:
-- **КХО** — Weapon issuance and return log by date/hour
-- **Клиенты** — Client profiles and status management
-- **Сотрудники** — Employee profiles
-- **Расписание** — Shooting schedule
-- **Отчеты** — Reports
-- **Справочники** — Reference data
+КХО = «Комната хранения оружия». Дашборд для сотрудников стрельбища:
 
-Users: КХО staff (range employees, instructors).
+- **КХО** — журнал выдачи и возврата оружия по дате/часу
+- **Клиенты** — профили клиентов и управление статусами
+- **Сотрудники** — профили сотрудников
+- **Расписание** — расписание стрельб
+- **Отчёты** — отчётность
+- **Справочники** — справочные данные
 
-## Frontend ↔ Backend Relationship
+Пользователи: сотрудники КХО (инструкторы, операторы).
 
-- Frontend is a pure SPA — no SSR. All data comes from the backend REST API.
-- All API calls go to `VITE_API_BASE_URL` (defaults to `http://localhost:8080`).
-- All backend endpoints are prefixed `/api/`.
-- Auth: JWT Bearer token. Frontend sends `Authorization: Bearer <token>` header on every authenticated request.
-- The frontend is the source of truth for API contract shapes (see `frontend/CLAUDE.md` → API section).
+## Связь фронтенда и бэкенда
 
-## Running the Project
+- Фронтенд — чистый SPA без SSR. Все данные приходят из REST API бэкенда.
+- Все запросы идут на `VITE_API_BASE_URL` (по умолчанию `http://localhost:8080`).
+- Все эндпоинты бэкенда начинаются с `/api/`.
+- Авторизация: JWT Bearer-токен. Фронтенд хранит токен в `localStorage` и передаёт `Authorization: Bearer <token>` в каждом аутентифицированном запросе через `src/lib/api.ts`.
+- Контракт API (форматы запросов и ответов) определяется на основе кода фронтенда — он источник правды.
 
-### Frontend
+## Запуск проекта
+
+### Фронтенд
 ```bash
 cd frontend
 npm install
 npm run dev        # → http://localhost:5173
-npm run build      # production build → dist/
+npm run build      # production-сборка → dist/
 npm run lint       # ESLint
 ```
 
-### Backend
+### Бэкенд
 ```bash
 cd backend
 ./mvnw spring-boot:run    # → http://localhost:8080
-./mvnw test               # run tests
-./mvnw package            # build JAR
+./mvnw test               # тесты
+./mvnw package            # сборка JAR
 ```
 
-## Port Assignments
+## Порты
 
-| Service           | Port | Notes                            |
-|-------------------|------|----------------------------------|
-| Frontend (Vite)   | 5173 | Dev server                       |
-| Backend (Spring)  | 8080 | Default Spring Boot port         |
-| PostgreSQL        | 5432 | Standard PostgreSQL port         |
+| Сервис             | Порт | Примечание                    |
+|--------------------|------|-------------------------------|
+| Фронтенд (Vite)    | 5173 | Dev-сервер                    |
+| Бэкенд (Spring)    | 8080 | Spring Boot по умолчанию      |
+| PostgreSQL         | 5432 | Стандартный порт PostgreSQL   |
 
-## Environment Variables
+## Переменные окружения
 
-### Frontend (`.env` at `frontend/`)
+### Фронтенд (`frontend/.env`) — файл создан
 ```
 VITE_API_BASE_URL=http://localhost:8080
 ```
-> TBD: `.env` files not yet created — add before first API integration.
 
-### Backend (`application-local.properties` or env)
+### Бэкенд (`backend/src/main/resources/application.properties`) — конфиг в репо
 ```
-DB_URL=jdbc:postgresql://localhost:5432/kxo
-DB_USERNAME=postgres
-DB_PASSWORD=
-JWT_SECRET=<random 256-bit hex string>
+spring.datasource.url=jdbc:postgresql://localhost:5432/kxo
+spring.datasource.username=postgres
+spring.datasource.password=postgres
+jwt.secret=404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+jwt.expiration-ms=86400000
 ```
 
-## Shared Conventions
+## Статус реализации
 
-### Language
-- **UI text**: Russian (Cyrillic) — labels, messages, page titles
-- **Code**: English — variable names, function names, class names, file names
-- **Comments**: Either language acceptable
+### Реализовано
+- Авторизация (login, forgot-password, reset-password) — фронтенд + бэкенд
+- JWT-фильтр, SecurityConfig, ProtectedRoute
+- Профиль сотрудника (mock-данные на фронтенде)
+- Профиль клиента (mock-данные на фронтенде)
+- КХО-страница (mock-данные на фронтенде)
+- Header, Layout, StatusChip, DateHourPanel
+- DB-схема: employees, clients, client_statuses, users, password_reset_tokens (Liquibase)
+- DataInitializer: тестовый пользователь `admin@762.ru` / `Test1234!`
 
-### API Naming
-- REST resources: lowercase kebab-case plural (`/api/weapon-issues`, `/api/clients`)
-- Path params: camelCase in Spring (`{clientId}`), match frontend route params (`:id`)
-- JSON keys: **camelCase** in all request and response bodies
-- No trailing slashes
+### TODO
+- Подключить EmployeeProfilePage к `GET /api/employees/{id}`
+- Подключить ClientProfilePage к `GET /api/clients/{id}`
+- Реализовать эндпоинты и страницы: Расписание, КХО (журнал), Клиенты (список), Сотрудники (список), Справочники, Отчёты
+- Email-сервис для отправки ссылки сброса пароля (сейчас токен только в БД и логах)
+- Logout на фронтенде
 
-### Dates & Times
-- ISO 8601 format in JSON: `"2025-01-15"` (date), `"09:00"` (time), `"2025-01-15T09:00:00Z"` (datetime)
+## Общие соглашения
 
-### Error Format
-All API errors return:
+### Язык
+- **UI-текст**: русский (кириллица) — лейблы, сообщения, заголовки страниц
+- **Код**: английский — переменные, функции, классы, имена файлов
+- **Комментарии**: допустимы на обоих языках
+
+### Именование в API
+- Ресурсы: kebab-case (`/api/weapon-issues`, `/api/clients`)
+- Параметры пути: camelCase в Spring (`{clientId}`), совпадают с параметрами роутов фронтенда (`:id`)
+- Ключи JSON: **camelCase** во всех запросах и ответах
+- Без завершающего слеша
+
+### Даты и время
+- Формат ISO 8601: `"2025-01-15"` (дата), `"09:00"` (время), `"2025-01-15T09:00:00Z"` (дата+время)
+
+### Формат ошибок API
 ```json
 {
   "status": 400,
   "error": "Bad Request",
-  "message": "Human-readable message in Russian",
+  "message": "Понятное сообщение на русском языке",
   "path": "/api/resource",
   "timestamp": "2025-01-15T09:00:00Z"
 }
 ```
 
-## Tech Stack At a Glance
+## Стек технологий
 
-| Layer              | Technology                                |
-|--------------------|-------------------------------------------|
-| Frontend framework | React 19 + TypeScript 6                   |
-| Frontend build     | Vite 8                                    |
-| Frontend styling   | Tailwind CSS v4 (CSS-first)               |
-| Frontend UI        | shadcn/ui (Radix Nova preset)             |
-| Frontend forms     | react-hook-form v7 + zod v4               |
-| Frontend routing   | React Router v7                           |
-| Backend framework  | Spring Boot 4.0.5                         |
-| Backend language   | Java 17                                   |
-| Database           | PostgreSQL                                |
-| ORM                | Spring Data JPA (Hibernate)               |
-| Backend utilities  | Lombok                                    |
-| Auth               | JWT Bearer token                          |
+| Слой                  | Технология                            |
+|-----------------------|---------------------------------------|
+| Фронтенд (фреймворк)  | React 19 + TypeScript 6               |
+| Фронтенд (сборка)     | Vite 8                                |
+| Фронтенд (стили)      | Tailwind CSS v4 (CSS-first)           |
+| Фронтенд (UI)         | shadcn/ui (пресет Radix Nova)         |
+| Фронтенд (формы)      | react-hook-form v7 + zod v4           |
+| Фронтенд (роутинг)    | React Router v7                       |
+| Бэкенд (фреймворк)    | Spring Boot 4.0.5                     |
+| Бэкенд (язык)         | Java 17                               |
+| База данных           | PostgreSQL                            |
+| ORM                   | Spring Data JPA (Hibernate)           |
+| Миграции БД           | Liquibase                             |
+| Утилиты бэкенда       | Lombok                                |
+| Авторизация           | JWT Bearer-токен (jjwt)               |
 
-## Design System
-- Source: Figma project **762-ЛК** — fileKey `0diHL270RIfl2fSY71Y1jp`
-- UI Kit: node `22:23` (Header, Status chips)
-- КХО screens: node `2265:222` (schedule, issuance/return)
-- Primary color: `#006fee`
+## Дизайн-система
+- Источник: Figma **762-ЛК** — fileKey `0diHL270RIfl2fSY71Y1jp`
+- UI Kit: нода `22:23` (Header, чипы статусов)
+- Экраны КХО: нода `2265:222` (расписание, выдача/возврат)
+- Основной цвет: `#006fee`
